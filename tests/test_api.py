@@ -54,3 +54,31 @@ async def test_get_rejects_invalid_scheme(client):
     http, _ = client
     response = await http.get("/get", params={"scheme": "ftp"})
     assert response.status_code == 422
+
+
+async def test_get_https_uses_supports_https(client):
+    http, store = client
+    await store.upsert_many([Proxy("3.3.3.3", 3128, "xici", supports_https=True)])
+
+    response = await http.get("/get", params={"scheme": "https"})
+    assert response.status_code == 200
+    data = response.json()
+    assert data["proxy"] == "http://3.3.3.3:3128"
+    assert data["supports_https"] is True
+
+
+async def test_api_key_guard(tmp_path):
+    store = ProxyStore(str(tmp_path / "api-key.db"))
+    await store.init()
+    settings = Settings(
+        db_path=str(tmp_path / "api-key.db"),
+        scheduler_enabled=False,
+        api_key="secret",
+    )
+    app = create_app(settings, store=store)
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as http:
+        assert (await http.get("/get")).status_code == 401
+        assert (await http.get("/get", headers={"X-API-Key": "secret"})).status_code == 200
+        assert (await http.get("/health")).status_code == 200
+    await store.close()

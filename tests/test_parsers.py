@@ -71,3 +71,15 @@ def test_parse_dispatch_unknown_source_falls_back_to_generic():
     proxies = parse("unknown-site", "<div>8.8.8.8:8888</div>")
     assert proxies[0].source == "unknown-site"
     assert proxies[0].ip_port == "8.8.8.8:8888"
+
+
+def test_parse_xici_https_type_sets_capability_not_transport():
+    html = """
+    <table id="ip_list">
+      <tr><td></td><td>1.2.3.4</td><td>8080</td><td>北京</td><td>高匿</td><td>HTTPS</td></tr>
+    </table>
+    """
+    proxy = parse_xici(html)[0]
+    assert proxy.supports_https is True
+    assert proxy.scheme == "http"
+    assert proxy.url == "http://1.2.3.4:8080"

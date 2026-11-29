@@ -6,3 +6,8 @@ __pycache__/
 proxies.db
 *.db
 .env
+.coverage
+coverage.xml
+htmlcov/
+*.db-wal
+*.db-shm

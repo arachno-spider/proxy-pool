@@ -28,13 +28,18 @@ def _valid_host(host: str) -> bool:
     return len(parts) == 4 and all(p.isdigit() and 0 <= int(p) <= 255 for p in parts)
 
 
+def _supports_https(value) -> bool:
+    """源站的“类型”列通常表示可访问 https 目标，而不是 TLS-to-proxy。"""
+    return "https" in str(value or "").lower()
+
+
 def _make(
     host: str,
     port,
     source: str,
-    scheme: str = "http",
     anonymity: str | None = None,
     address: str | None = None,
+    supports_https: bool = False,
 ) -> Proxy | None:
     host = str(host).strip()
     try:
@@ -43,14 +48,14 @@ def _make(
         return None
     if not _valid_host(host) or not 1 <= port <= 65535:
         return None
-    scheme = "https" if str(scheme).lower().startswith("https") else "http"
     return Proxy(
         host=host,
         port=port,
         source=source,
-        scheme=scheme,
+        scheme="http",
         anonymity=anonymity or None,
         address=address or None,
+        supports_https=supports_https,
     )
 
 
@@ -61,7 +66,14 @@ def parse_xici(html: str) -> list[Proxy]:
         tds = tr.find_all("td")
         if len(tds) < 6:
             continue
-        proxy = _make(_text(tds[1]), _text(tds[2]), "xici", _text(tds[5]), _text(tds[4]), _text(tds[3]))
+        proxy = _make(
+            _text(tds[1]),
+            _text(tds[2]),
+            "xici",
+            anonymity=_text(tds[4]),
+            address=_text(tds[3]),
+            supports_https=_supports_https(_text(tds[5])),
+        )
         if proxy:
             out.append(proxy)
     return out
@@ -77,7 +89,13 @@ def parse_goubanjia(html: str) -> list[Proxy]:
         match = IP_PORT_RE.search(_text(tds[0]))
         if not match:
             continue
-        proxy = _make(match.group(1), match.group(2), "goubanjia", _text(tds[2]), _text(tds[1]))
+        proxy = _make(
+            match.group(1),
+            match.group(2),
+            "goubanjia",
+            anonymity=_text(tds[1]),
+            supports_https=_supports_https(_text(tds[2])),
+        )
         if proxy:
             out.append(proxy)
     return out
