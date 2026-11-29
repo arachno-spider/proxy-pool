@@ -6,7 +6,7 @@ httpx==0.29.0
 aiosqlite==0.22.1
 beautifulsoup4==4.15.0
 lxml==6.2.0
-setuptools>=68
+setuptools>=84.2.1
 pytest==9.2.0
 pytest-asyncio==1.5.0
 pytest-cov==7.1.0
